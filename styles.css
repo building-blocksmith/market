@@ -1,0 +1,131 @@
+:root {
+  color-scheme: light;
+  --sage: #5d7150;
+  --ink: #3f3a30;
+  background: #d9ddcf;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(ellipse at 19% 10%, #eef0e4, transparent 65%), radial-gradient(ellipse at 89% 98%, #bec7b6, transparent 70%), #d9ddcf;
+}
+#room {
+  height: 100vh; height: 100dvh;
+  display: grid; place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#stage { position: relative; }
+
+/* Every piece is placed in design units; --u is one unit in pixels. */
+.piece {
+  position: absolute;
+  left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
+}
+svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+button:focus { outline: none; }
+button:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+
+/* Pieces that belong to the other market or the other wallets */
+.gone { display: none; }
+
+/* The large still drawings keep their own layers, so carrying a bill over them never redraws the wood grain. */
+.stall, .shelves, .shelves-front, .keeper, .counter, .tray, .wallet-back, .wallet-front, .basket-back, .basket-front, .bill { will-change: transform; }
+
+.stall, .shelves, .awning, .keeper, .counter { z-index: 1; pointer-events: none; }
+.food { z-index: 2; pointer-events: none; transition: left 620ms ease-in-out, top 620ms ease-in-out, width 620ms ease-in-out, height 620ms ease-in-out; }
+.food.bought { z-index: var(--row); }
+.food.flying { z-index: 19; }
+.shelves-front { z-index: 3; pointer-events: none; }
+.card { z-index: 4; pointer-events: none; }
+.card.wanted { z-index: 7; } /* above the glow, so the price stays clear */
+/* Once a market box is sold, its price card stands on the shelf in a small wooden holder. */
+.holder { position: absolute; left: -9%; right: -7%; bottom: calc(-5 * var(--u)); height: calc(11 * var(--u)); opacity: 0; }
+.sold .holder { opacity: 1; }
+.crate { z-index: 6; border-radius: 14px; cursor: pointer; }
+.crate:disabled { cursor: default; }
+/* What she chose: a thick gold frame around the food and its price, with a glow inside it. */
+.crate::after { content: ''; position: absolute; inset: 0; border: calc(7 * var(--u)) solid #f0a81c; border-radius: calc(16 * var(--u)); box-shadow: 0 0 0 calc(2 * var(--u)) #8a5a12, 0 0 calc(18 * var(--u)) calc(5 * var(--u)) #ffc94d, inset 0 0 calc(20 * var(--u)) calc(5 * var(--u)) #ffd766bb; opacity: 0; transition: opacity 140ms ease; }
+.crate[aria-pressed='true']::after { opacity: 1; }
+
+/* The shopkeeper's tray. When she pays, it slides away behind the counter while the arms draw back, and then
+   comes out again empty. .offer hides whatever is above the counter's back edge. */
+.offer { z-index: 1; overflow: hidden; pointer-events: none; }
+.tray { transition: transform 460ms ease-in-out; }
+.paid .tray { transform: translateY(calc(-1 * var(--away) * var(--u))); }
+.arms { z-index: 18; pointer-events: none; transform-origin: 50% 53%; transition: transform 460ms ease-in-out; }
+.paid .arms { transform: scaleY(0.52); }
+.paid .head { animation: nod 460ms ease-in-out; }
+@keyframes nod { 45% { transform: translateY(7px); } }
+.taken { position: absolute; inset: 0; }
+.taken > div { position: absolute; box-shadow: 0 2px 3px #3b2a1c55; }
+/* The five places behind a $5 bill. Tapping them opens the bill, as tapping the bill does. */
+.places { position: absolute; width: calc(128 * var(--u)); height: calc(190 * var(--u)); opacity: 0; transition: opacity 200ms ease; }
+.places.shown { opacity: 1; pointer-events: auto; cursor: pointer; }
+.tray::after { content: ''; position: absolute; inset: calc(-5 * var(--u)); border: calc(4 * var(--u)) solid #fff4d6; border-radius: calc(20 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) #7a4a28; opacity: 0; transition: opacity 180ms ease; }
+.tray.again::after { opacity: 1; animation: again 450ms ease; }
+@keyframes again { from { opacity: 0; } }
+
+/* Her wallet. Bills in it stand behind the front of the pockets. */
+.wallet-back, .stack { z-index: 1; pointer-events: none; }
+.wallet-front { z-index: 3; pointer-events: none; }
+.bill { z-index: var(--layer, 8); touch-action: none; cursor: grab; border-radius: calc(3 * var(--u)); box-shadow: 0 2px 3px #3b2a1c55; transition: left 240ms ease-out, top 240ms ease-out, opacity 200ms ease; }
+.bill[data-zone='stack'] { z-index: 2; box-shadow: none; }
+.bill[data-zone='stack']::before { content: ''; position: absolute; inset: calc(-24 * var(--u)) calc(-1 * var(--reach) * var(--u)) calc(-84 * var(--u)); } /* the whole pocket */
+.bill.held, .bill.held[data-zone] { z-index: 20; cursor: grabbing; box-shadow: 0 9px 14px #3b2a1c4d; transition: box-shadow 120ms ease; }
+
+/* Five ones becoming a $5 bill, or the other way around */
+.trading .bill { transition: left 340ms ease-in-out, top 340ms ease-in-out, opacity 200ms ease; }
+.bill.faint { opacity: 0; }
+/* A full column of ones, ready to become a $5 bill */
+.glow { z-index: 18; pointer-events: none; border: calc(4 * var(--u)) solid #f0a81c; border-radius: calc(9 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) #8a5a12, 0 0 calc(12 * var(--u)) calc(3 * var(--u)) #ffc94d; opacity: 0; transition: opacity 300ms ease; }
+.glow.shown { opacity: 1; }
+
+.basket-back { z-index: 1; pointer-events: none; }
+.basket-front { z-index: 6; pointer-events: none; }
+.basket-button { z-index: 7; border-radius: 30px; cursor: pointer; }
+.basket-button:disabled { cursor: default; }
+
+.check { z-index: 6; border-radius: 50%; padding: calc(20 * var(--u)); background: var(--sage); box-shadow: 0 3px 8px #3b2a1c44; cursor: pointer; transition: opacity 200ms ease, transform 120ms ease; }
+.check svg { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.check[data-action='pay'] svg:last-child, .check[data-action='day'] svg:first-child { display: none; }
+.check[data-action='day'] svg { stroke-width: 2.2; }
+.check:disabled { opacity: 0.35; cursor: default; }
+.check:not(:disabled):active { transform: scale(0.95); }
+
+.small { z-index: 6; border-radius: 28%; padding: calc(11 * var(--u)); background: #f7f0e3; border: 1.5px solid #e3d6bf; cursor: pointer; transition: opacity 200ms ease; }
+.small svg { fill: none; stroke: #6d6656; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.small:disabled { opacity: 0.4; cursor: default; }
+.small.away { opacity: 0; pointer-events: none; }
+/* What is in her wallet, shown as tiny bills. The chosen one is on a light tab, like the switches in Block Tray. */
+.choice { z-index: 6; display: flex; padding: calc(4 * var(--u)); border: 1.5px solid #cdbf9f; border-radius: calc(14 * var(--u)); background: #e6dcc7; }
+.choice button { flex: auto; display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); border-radius: calc(10 * var(--u)); cursor: pointer; }
+.choice button[aria-pressed='true'] { background: #fbf5e9; box-shadow: 0 1px 2px #4a3b2538; cursor: default; }
+.choice i { width: calc(27 * var(--u)); height: calc(20 * var(--u)); border: calc(1.5 * var(--u)) solid; border-radius: calc(3 * var(--u)); font: 700 calc(13 * var(--u))/calc(17 * var(--u)) ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; text-align: center; opacity: 0.6; }
+.choice button[aria-pressed='true'] i { opacity: 1; }
+.b1 { background: #dde4d2; border-color: #8a9c7e !important; color: #4a5f46; }
+.b5 { background: #dfe0da; border-color: #8a8994 !important; color: #544d66; }
+.b10 { background: #e7e2cd; border-color: #9f946c !important; color: #6d552c; }
+.sound path:first-child { fill: #6d6656; }
+.sound[aria-pressed='true'] .crossed, .sound[aria-pressed='false'] .waves { display: none; }
+
+/* What she bought, laid out on a cloth in front of the shelves, five to a row. */
+.cloth { z-index: 22; display: flex; flex-wrap: wrap; align-items: center; align-content: space-evenly; justify-content: center; padding: calc(10 * var(--u)); border-radius: calc(8 * var(--u)); background: repeating-linear-gradient(0deg, #a5b99400 0 14px, #a5b99433 14px 28px), repeating-linear-gradient(90deg, #a5b99400 0 14px, #a5b99433 14px 28px), #fbf5e8; box-shadow: 0 8px 26px #3b2a1c55; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity 260ms ease; }
+.cloth.shown { opacity: 1; pointer-events: auto; }
+.laid { width: 20%; }
+.laid > svg { width: calc(122 * var(--u)); height: calc(122 * var(--u)); margin: 0 auto; }
+.laid-card { width: calc(76 * var(--u)); height: calc(53 * var(--u)); margin: calc(8 * var(--u)) auto 0; }
+.many .laid > svg { width: calc(92 * var(--u)); height: calc(92 * var(--u)); }
+.many .laid-card { width: calc(60 * var(--u)); height: calc(42 * var(--u)); margin-top: calc(5 * var(--u)); }
+/* Market boxes, three to a row */
+.boxes .laid { width: 33%; }
+.boxes .laid > svg { width: calc(160 * var(--u)); height: calc(105 * var(--u)); }
+.boxes .laid-card { width: calc(60 * var(--u)); height: calc(42 * var(--u)); margin-top: calc(5 * var(--u)); }
+
+.still .piece { transition: none; }
+@media (prefers-reduced-motion: reduce) { .piece { transition-duration: 1ms !important; } .tray.again::after, .paid .head { animation: none; } }
